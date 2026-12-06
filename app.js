@@ -55,30 +55,30 @@ $("#photo").addEventListener("change", async (e) => {
 // ---------- Claude API ----------
 const NUTRIENT_SCHEMA = Object.fromEntries(NUTRIENTS.map((n) => [n.key, { type: "number", description: `${n.name}（${n.unit}）` }]));
 
-const MEAL_TOOL = {
-  name: "record_meal",
-  description: "食事写真から推定した料理と、その食事全体の栄養素量を記録する",
-  input_schema: {
-    type: "object",
-    properties: {
-      dishes: {
-        type: "array",
-        items: {
-          type: "object",
-          properties: {
-            name: { type: "string", description: "料理名" },
-            grams: { type: "number", description: "推定重量(g)" },
-            ingredients: { type: "string", description: "主な食材" },
-            confidence: { type: "number", description: "推定の確からしさ 0〜1" },
-          },
-          required: ["name", "grams"],
+// 構造化出力（output_config.format）で返させるJSONの形。オブジェクトには additionalProperties: false が必須
+const MEAL_SCHEMA = {
+  type: "object",
+  properties: {
+    dishes: {
+      type: "array",
+      description: "写っている料理",
+      items: {
+        type: "object",
+        properties: {
+          name: { type: "string", description: "料理名" },
+          grams: { type: "number", description: "推定重量(g)" },
+          ingredients: { type: "string", description: "主な食材" },
+          confidence: { type: "number", description: "推定の確からしさ 0〜1" },
         },
+        required: ["name", "grams", "ingredients", "confidence"],
+        additionalProperties: false,
       },
-      nutrients: { type: "object", properties: NUTRIENT_SCHEMA, required: NUTRIENT_KEYS, description: "この食事全体（全料理の合計）の栄養素量" },
-      comment: { type: "string", description: "推定の前提や不確かな点（短く）" },
     },
-    required: ["dishes", "nutrients"],
+    nutrients: { type: "object", properties: NUTRIENT_SCHEMA, required: NUTRIENT_KEYS, additionalProperties: false, description: "この食事全体（全料理の合計）の栄養素量" },
+    comment: { type: "string", description: "推定の前提や不確かな点（短く）" },
   },
+  required: ["dishes", "nutrients", "comment"],
+  additionalProperties: false,
 };
 
 async function callClaude(body) {
@@ -104,7 +104,7 @@ async function analyzeMeal(images, memo) {
     type: "text",
     text:
 `あなたは管理栄養士です。写真の食事（1食分）に写っている料理を特定し、量を推定してください。
-日本食品標準成分表（八訂）の値を目安に、この食事全体で摂取する栄養素量を推定し、record_meal ツールで記録してください。
+日本食品標準成分表（八訂）の値を目安に、この食事全体で摂取する栄養素量を推定し、指定のJSON形式で答えてください。
 - 栄養素の区分と単位は「日本人の食事摂取基準（2025年版）」に合わせる（ビタミンAはμgRAE、ナイアシンはmgNE、ビタミンEはα-トコフェロールmg、食塩はナトリウムではなく食塩相当量g）
 - 調味料・油・ドレッシング・汁物の汁も含めて推定する
 - 食べ残しが写っていれば差し引く
@@ -112,14 +112,16 @@ async function analyzeMeal(images, memo) {
 ${memo ? "利用者からの補足: " + memo : ""}`,
   });
   const res = await callClaude({
-    max_tokens: 3000,
-    tools: [MEAL_TOOL],
-    tool_choice: { type: "tool", name: "record_meal" },
+    max_tokens: 16000,
+    output_config: { format: { type: "json_schema", schema: MEAL_SCHEMA } },
     messages: [{ role: "user", content }],
   });
-  const tu = (res.content || []).find((c) => c.type === "tool_use");
-  if (!tu) throw new Error("推定結果を取得できませんでした");
-  const out = tu.input;
+  if (res.stop_reason === "refusal") throw new Error("AIがこの画像の推定を断りました。別の写真で試してください");
+  if (res.stop_reason === "max_tokens") throw new Error("応答が途中で切れました。もう一度試してください");
+  const text = (res.content || []).filter((c) => c.type === "text").map((c) => c.text).join("");
+  let out;
+  try { out = JSON.parse(text); } catch { throw new Error("推定結果を取得できませんでした"); }
+  out.nutrients = out.nutrients || {};
   for (const k of NUTRIENT_KEYS) out.nutrients[k] = Math.max(0, Number(out.nutrients?.[k]) || 0);
   return out;
 }
@@ -285,7 +287,7 @@ $("#aiAdvice").addEventListener("click", async () => {
   const dishes = meals.filter((m) => m.date === $("#date").value).map((m) => `${m.type}: ${m.dishes.map((d) => d.name).join("、")}`).join("\n");
   try {
     const res = await callClaude({
-      max_tokens: 1500,
+      max_tokens: 8000,
       messages: [{ role: "user", content:
 `あなたは管理栄養士です。${settings.sex === "f" ? "女性" : "男性"}・${settings.age}歳の${period === 1 ? "1日" : "直近" + lastEval.recordedDays + "日平均"}の栄養摂取の推定結果（日本人の食事摂取基準2025年版との比較）です。
 

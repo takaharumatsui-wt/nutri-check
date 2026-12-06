@@ -1,5 +1,5 @@
 // オフラインでも画面を開けるようにアプリ本体をキャッシュ（API通信はキャッシュしない）
-const CACHE = "nutri-check-v1";
+const CACHE = "nutri-check-v2";
 const ASSETS = ["./", "index.html", "style.css", "dri.js", "advice.js", "app.js", "manifest.webmanifest", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS))); self.skipWaiting(); });
 self.addEventListener("activate", (e) => {
