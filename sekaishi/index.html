@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="世界史演習">
+<meta name="theme-color" content="#1f4e79">
+<title>共テ世界史 演習</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1 id="title">共テ世界史 演習</h1>
+  <button id="quitBtn" class="ghost small hidden" type="button">中断</button>
+</header>
+
+<main>
+  <!-- ホーム -->
+  <section id="view-home" class="view active">
+    <div class="card hero">
+      <div class="date" id="todayLabel"></div>
+      <h2>今日の20問</h2>
+      <p class="muted" id="todayInfo">読み込み中…</p>
+      <div class="progress"><div class="bar" id="todayBar"></div></div>
+      <button id="startToday" class="primary big" type="button" disabled>はじめる</button>
+      <button id="extraToday" class="secondary hidden" type="button">追加で20問</button>
+    </div>
+
+    <div class="card">
+      <h2>苦手単元を集中演習</h2>
+      <p class="muted" id="weakInfo">まだ記録がありません。まずは今日の20問から。</p>
+      <button id="startWeak" class="secondary" type="button">苦手単元から10問</button>
+    </div>
+
+    <div class="card">
+      <h2>サマリー</h2>
+      <div class="kpis">
+        <div><span class="k" id="kTotal">0</span><span class="l">解いた問題</span></div>
+        <div><span class="k" id="kAcc">–</span><span class="l">累計正答率</span></div>
+        <div><span class="k" id="kStreak">0</span><span class="l">連続学習日</span></div>
+      </div>
+    </div>
+    <p class="note">1問40秒が目安。超えた問題は正解でも復習間隔を伸ばしません。</p>
+  </section>
+
+  <!-- 問題 -->
+  <section id="view-quiz" class="view">
+    <div class="qhead">
+      <span id="qCount" class="count"></span>
+      <span id="qTags" class="tags"></span>
+    </div>
+    <div class="timer" aria-live="off">
+      <div class="track"><div id="timerBar" class="fill"></div></div>
+      <span id="timerText">40</span>
+    </div>
+    <div class="card qcard">
+      <p id="qText" class="qtext"></p>
+      <blockquote id="qSource" class="source hidden"></blockquote>
+      <div id="choices" class="choices"></div>
+      <div id="feedback" class="feedback hidden">
+        <div id="verdict" class="verdict"></div>
+        <div id="explain" class="explain"></div>
+      </div>
+    </div>
+    <div class="qactions">
+      <button id="reportBtn" class="ghost" type="button">⚑ 問題の誤りを報告</button>
+      <button id="nextBtn" class="primary big hidden" type="button">次へ</button>
+    </div>
+  </section>
+
+  <!-- 結果 -->
+  <section id="view-result" class="view">
+    <div class="card hero">
+      <h2 id="rTitle">結果</h2>
+      <div class="score"><span id="rScore">0</span><small id="rOf">/20</small></div>
+      <p class="muted" id="rSub"></p>
+      <button id="rCopy" class="primary" type="button">成績をテキストでコピー</button>
+      <button id="rHome" class="secondary" type="button">ホームへ</button>
+    </div>
+    <div class="card">
+      <h2>振り返り</h2>
+      <ol id="rList" class="rlist"></ol>
+    </div>
+  </section>
+
+  <!-- 成績 -->
+  <section id="view-stats" class="view">
+    <div class="card">
+      <h2>単元別正答率 <small class="muted">低い順</small></h2>
+      <div id="unitTable" class="bars"></div>
+    </div>
+    <div class="card">
+      <h2>時代別</h2>
+      <div id="eraTable" class="bars"></div>
+    </div>
+    <div class="card">
+      <h2>地域別</h2>
+      <div id="regionTable" class="bars"></div>
+    </div>
+    <div class="card">
+      <h2>形式別</h2>
+      <div id="formatTable" class="bars"></div>
+    </div>
+    <div class="card">
+      <h2>最近の演習</h2>
+      <ul id="historyList" class="hist"></ul>
+    </div>
+    <button id="sCopy" class="primary" type="button">成績をテキストでコピー</button>
+    <button id="sReset" class="danger" type="button">成績をリセット</button>
+  </section>
+
+  <!-- 報告 -->
+  <section id="view-reports" class="view">
+    <div class="card">
+      <h2>誤り報告の記録</h2>
+      <p class="muted">報告はこの端末内にだけ保存されます。まとめてコピーして先生や作成者に送ってください。</p>
+      <ul id="reportList" class="reports"></ul>
+    </div>
+    <button id="repCopy" class="primary" type="button">報告をテキストでコピー</button>
+    <button id="repClear" class="danger" type="button">報告をすべて削除</button>
+  </section>
+</main>
+
+<nav class="tabs" id="tabs">
+  <button data-view="home" class="active" type="button"><span>⌂</span>ホーム</button>
+  <button data-view="stats" type="button"><span>▤</span>成績</button>
+  <button data-view="reports" type="button"><span>⚑</span>報告<b id="repBadge" class="badge hidden"></b></button>
+</nav>
+
+<!-- 報告ダイアログ -->
+<dialog id="reportDlg">
+  <form method="dialog" id="reportForm">
+    <h2>問題の誤りを報告</h2>
+    <p class="muted" id="repTarget"></p>
+    <label>種類
+      <select id="repKind">
+        <option>正解が違う</option>
+        <option>解説が間違っている</option>
+        <option>問題文・史料の誤字や不備</option>
+        <option>選択肢が不適切（正解が複数など）</option>
+        <option>その他</option>
+      </select>
+    </label>
+    <label>内容（任意）
+      <textarea id="repText" rows="4" placeholder="例：正しくは○○年。教科書p.123"></textarea>
+    </label>
+    <div class="row">
+      <button value="cancel" class="secondary" type="submit" formnovalidate>やめる</button>
+      <button value="ok" class="primary" type="submit">記録する</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast" role="status"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
