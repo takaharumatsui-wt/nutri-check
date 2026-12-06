@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="栄養チェック">
+<meta name="theme-color" content="#2f7d5b">
+<title>栄養チェック</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>栄養チェック</h1>
+  <input type="date" id="date">
+</header>
+
+<main>
+  <!-- 記録 -->
+  <section id="tab-record" class="tab active">
+    <div class="card">
+      <h2>食事を記録</h2>
+      <div class="row">
+        <select id="mealType">
+          <option value="朝食">朝食</option>
+          <option value="昼食">昼食</option>
+          <option value="夕食">夕食</option>
+          <option value="間食">間食</option>
+        </select>
+        <label class="btn primary file-btn">
+          📷 写真を選ぶ
+          <input type="file" id="photo" accept="image/*" multiple hidden>
+        </label>
+      </div>
+      <div id="previews" class="previews"></div>
+      <textarea id="memo" rows="2" placeholder="補足（任意）例：ご飯は小盛り、ドレッシングなし"></textarea>
+      <button id="analyze" class="btn primary wide" disabled>AIで栄養素を推定</button>
+      <p id="status" class="muted"></p>
+    </div>
+
+    <h2 class="section-title">この日の食事</h2>
+    <div id="mealList"></div>
+  </section>
+
+  <!-- 集計 -->
+  <section id="tab-summary" class="tab">
+    <div class="seg">
+      <button data-period="1" class="active">この日</button>
+      <button data-period="7">直近7日平均</button>
+    </div>
+    <p id="periodNote" class="muted small"></p>
+    <div id="recos"></div>
+    <button id="aiAdvice" class="btn wide">AIに詳しいアドバイスを聞く</button>
+    <div id="aiAdviceOut" class="card hidden"></div>
+    <div id="table"></div>
+    <p class="muted small">基準値：厚生労働省「日本人の食事摂取基準（2025年版）」成人。推定値は写真からのAI推定で誤差があります。持病・服薬中・妊娠中の方はサプリ利用前に医師・薬剤師に相談してください。</p>
+  </section>
+
+  <!-- 設定 -->
+  <section id="tab-settings" class="tab">
+    <div class="card">
+      <h2>プロフィール</h2>
+      <label>性別
+        <select id="sex"><option value="m">男性</option><option value="f">女性</option></select>
+      </label>
+      <label>年齢 <input type="number" id="age" min="18" max="110" value="40"></label>
+      <label>身体活動レベル
+        <select id="pal">
+          <option value="low">低い（座位中心）</option>
+          <option value="normal" selected>ふつう</option>
+          <option value="high">高い（立ち仕事・運動習慣）</option>
+        </select>
+      </label>
+      <label id="mensesRow" class="check"><input type="checkbox" id="menses"> 月経あり（鉄の基準に反映）</label>
+    </div>
+    <div class="card">
+      <h2>AI設定</h2>
+      <label>Anthropic APIキー
+        <input type="password" id="apiKey" placeholder="sk-ant-..." autocomplete="off">
+      </label>
+      <label>モデル
+        <select id="model">
+          <option value="claude-sonnet-5-5">Claude Sonnet 5.5（推奨）</option>
+          <option value="claude-haiku-5-5">Claude Haiku 5.5（安い・速い）</option>
+          <option value="claude-opus-5-5">Claude Opus 5.5（高精度・高い）</option>
+        </select>
+      </label>
+      <p class="muted small">キーはこの端末内（localStorage）にのみ保存され、Anthropic API以外には送信されません。</p>
+      <button id="saveSettings" class="btn primary wide">保存</button>
+    </div>
+    <div class="card">
+      <h2>データ</h2>
+      <button id="exportBtn" class="btn wide">バックアップを書き出す（JSON）</button>
+      <label class="btn wide file-btn">バックアップを読み込む
+        <input type="file" id="importFile" accept="application/json" hidden>
+      </label>
+    </div>
+  </section>
+</main>
+
+<nav class="bottom">
+  <button data-tab="record" class="active">📷<span>記録</span></button>
+  <button data-tab="summary">📊<span>集計</span></button>
+  <button data-tab="settings">⚙️<span>設定</span></button>
+</nav>
+
+<script src="dri.js"></script>
+<script src="advice.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
